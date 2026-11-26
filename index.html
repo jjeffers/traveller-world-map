@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traveller World Mapper</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner">
+    <div class="stripe"></div>
+    <h1>World Mapper</h1>
+    <p>UWP in, world map out. Classic Traveller.</p>
+  </header>
+  <main>
+    <aside class="panel">
+      <form id="controls" autocomplete="off">
+        <label>World name <input id="name" type="text" placeholder="optional"></label>
+        <label>UWP <input id="uwp" type="text" value="A788899-C" spellcheck="false" required></label>
+        <label>Seed
+          <span class="row"><input id="seed" type="text" spellcheck="false"><button type="button" id="dice" title="New random seed">⚄</button></span>
+        </label>
+        <fieldset class="checks">
+          <legend>Bases</legend>
+          <label><input id="naval" type="checkbox"> Naval</label>
+          <label><input id="scout" type="checkbox"> Scout</label>
+        </fieldset>
+        <label>Climate
+          <select id="climate">
+            <option value="auto">Auto (from atmosphere)</option>
+            <option value="frozen">Frozen</option>
+            <option value="cold">Cold</option>
+            <option value="temperate">Temperate</option>
+            <option value="hot">Hot</option>
+            <option value="roasting">Roasting</option>
+          </select>
+        </label>
+        <fieldset class="seg">
+          <legend>Projection</legend>
+          <label><input type="radio" name="projection" value="icosa" checked> Icosahedral</label>
+          <label><input type="radio" name="projection" value="flat"> Flat</label>
+          <label><input type="radio" name="projection" value="solid"> Solid (3D)</label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Scale</legend>
+          <label><input type="radio" name="scale" value="traveller" checked> Traveller</label>
+          <label><input type="radio" name="scale" value="detail"> Detail</label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Terrain style</legend>
+          <label><input type="radio" name="style" value="hex" checked> Hex</label>
+          <label><input type="radio" name="style" value="natural"> Natural</label>
+        </fieldset>
+        <fieldset class="seg" id="shape-field" hidden>
+          <legend>3D shape</legend>
+          <label><input type="radio" name="shape" value="icosahedron" checked> Icosahedron</label>
+          <label><input type="radio" name="shape" value="globe"> Globe</label>
+        </fieldset>
+        <button type="submit" class="primary">Generate</button>
+        <div class="row actions">
+          <button type="button" id="export-svg">SVG</button>
+          <button type="button" id="export-png">PNG</button>
+          <button type="button" id="export-gif" disabled>GIF</button>
+          <button type="button" id="share">Copy link</button>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+      </form>
+      <section id="details"></section>
+    </aside>
+    <section class="stage">
+      <div class="map-head">
+        <h2 id="map-title"></h2>
+        <span id="map-meta"></span>
+      </div>
+      <div id="map" class="map"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+      <div id="legend" class="legend"></div>
+    </section>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
