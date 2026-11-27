@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { parseUwp, tradeCodes } from '../src/uwp.js';
 import { generateWorld, summary } from '../src/generate.js';
 import { renderMap } from '../src/render.js';
+import { buildEcology } from '../src/fauna.js';
+import { TERRAINS } from '../src/fauna-tables.js';
 import { makeNaturalSampler, rasterEquirect, rasterNet } from '../src/texture.js';
 
 let passed = 0;
@@ -91,6 +93,40 @@ test('natural terrain rasters are fully painted', () => {
     for (let i = 3; i < net.data.length; i += 4) if (net.data[i]) painted++;
     const frac = painted / (net.width * net.height);
     assert.ok(frac > 0.5 && frac < 0.75, `${u} net coverage ${frac.toFixed(2)}`);
+  }
+});
+
+test('encounter tables are deterministic and cover the map terrain', () => {
+  const a = buildEcology(generateWorld('A788899-C', 'eco'));
+  const b = buildEcology(generateWorld('A788899-C', 'eco'));
+  assert.deepEqual(a.tables, b.tables);
+  const keys = a.tables.map((t) => t.key);
+  for (const k of ['surface', 'depths', 'bottom', 'clear']) assert.ok(keys.includes(k), `missing ${k}`);
+  for (const t of a.tables) {
+    assert.ok(t.key in TERRAINS);
+    assert.equal(t.rows.length, t.dice === 2 ? 11 : 6);
+    for (const r of t.rows) {
+      if (r.kind === 'event') continue;
+      assert.ok(r.qty >= 1 && r.weight >= 1 && r.wounds >= 1, JSON.stringify(r));
+      assert.match(r.codes, /^[AF]\d+ [AF]\d+ S\d$/);
+      assert.ok(!r.name.includes('undefined'));
+    }
+  }
+});
+
+test('airless worlds have no animal life; dry worlds have no sea columns', () => {
+  assert.equal(buildEcology(generateWorld('B200453-9', 'eco')).tables.length, 0);
+  const dry = buildEcology(generateWorld('E8A0300-5', 'eco'));
+  assert.ok(dry.tables.length > 0);
+  assert.ok(!dry.tables.some((t) => TERRAINS[t.key].attr === 'sea'));
+});
+
+test('trace atmosphere gives sparse one-die columns without flyers or swimmers', () => {
+  const eco = buildEcology(generateWorld('X110000-0', 'eco'));
+  assert.equal(eco.life, 'sparse');
+  for (const t of eco.tables) {
+    assert.equal(t.dice, 1);
+    for (const r of t.rows) assert.ok(r.attribute !== 'Flying' && r.attribute !== 'Swimming');
   }
 });
 

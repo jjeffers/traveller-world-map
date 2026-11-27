@@ -3,6 +3,7 @@ import { renderMap, BIOME_LABELS, legendSymbol } from './render.js';
 import { parseUwp, describe } from './uwp.js';
 import { buildSolidModel, createSolidView } from './solid.js';
 import { encodeGif } from './gif.js';
+import { buildEcology, ecologyMarkdown, coverageText, terrainLabel } from './fauna.js';
 import { makeNaturalSampler, makeHexSampler, rasterEquirect, rasterNet } from './texture.js';
 
 const $ = (id) => document.getElementById(id);
@@ -125,6 +126,36 @@ function renderLegend(out) {
   $('legend').innerHTML = biomes.concat(syms).join('');
 }
 
+function dmText(v) {
+  return v > 0 ? `+${v}` : v < 0 ? `${v}` : '—';
+}
+
+function renderEcology(eco, state, uwp) {
+  const title = `${escapeHtml(state.name || 'Unnamed world')} (${uwp.code})`;
+  const notes = eco.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+  if (eco.life === 'none') {
+    $('ecology').innerHTML = `<h2>Animal encounters</h2><ul class="eco-notes">${notes}</ul>`;
+    return;
+  }
+  const tables = eco.tables.map((t) => {
+    const rows = t.rows.map((r) => (r.kind === 'event'
+      ? `<tr class="event"><td>${r.die}</td><td colspan="7">Event</td></tr>`
+      : `<tr class="cat-${r.category[0].toLowerCase()}"><td>${r.die}</td><td>${escapeHtml(r.name)}</td><td>${r.weight.toLocaleString()} kg</td><td>${r.hits[0]}/${r.hits[1]}</td><td>${r.armor}</td><td>${r.wounds} ${r.weapons}</td><td class="codes">${r.codes}</td><td>${r.edible ? `${r.meat.toLocaleString()} kg` : '—'}</td></tr>`)).join('');
+    return `<article class="eco-table" data-terrain="${t.key}">
+      <header><h3>${t.label} <span>${escapeHtml(t.equiv)}</span></h3><span class="eco-meta">${t.dice}D · type ${dmText(t.typeDm)} · size ${dmText(t.sizeDm)}</span></header>
+      <p class="eco-cover">${escapeHtml(coverageText(t))}</p>
+      <table><thead><tr><th>Die</th><th>Animal</th><th>Weight</th><th>Hits</th><th>Armor</th><th>Wounds &amp; weapons</th><th>Behaviour</th><th>Meat</th></tr></thead><tbody>${rows}</tbody></table>
+    </article>`;
+  }).join('');
+  $('ecology').innerHTML = `
+    <h2>Animal encounters <span class="eco-world">${title}</span></h2>
+    <ul class="eco-notes">${notes}
+      <li>Check twice a day (travelling and halted): an encounter occurs on 5–6 on 1D.</li>
+      <li>World DMs: special attributes ${dmText(eco.dms.attributes)}, animal size ${dmText(eco.dms.size)}.</li></ul>
+    <div class="eco-grid">${tables}</div>
+    <p class="eco-source">${escapeHtml(eco.source)}. Herbivores list flee before attack (F A S); 0 means a special case (surprise, numbers, if possible).</p>`;
+}
+
 function draw(state) {
   $('error').textContent = '';
   let uwp;
@@ -160,11 +191,12 @@ function draw(state) {
       mapEl.innerHTML = out.svg;
     }
     mapEl.classList.remove('busy');
-    current = { world, out, state };
+    current = { world, out, state, ecology: cache.ecology };
     $('map-title').textContent = state.name || 'Unnamed world';
     $('map-meta').textContent = `${uwp.code}  ${world.profile.codes.join(' ')}  ·  seed ${state.seed}  ·  ${Math.round(performance.now() - t0)} ms`;
     renderDetails(world, state);
     renderLegend(out);
+    renderEcology(cache.ecology, state, uwp);
     $('export-gif').disabled = !solidView;
     $('export-gif').title = solidView ? 'Rotating GIF of the 3D solid' : 'Switch to Solid (3D) to export a GIF';
     history.replaceState(null, '', urlFor(state));
@@ -177,7 +209,7 @@ function worldCache(uwp, state) {
   const key = [uwp.code, state.seed, state.climate, state.naval, state.scout].join('|');
   if (!cacheEntry || cacheEntry.key !== key) {
     const world = generateWorld(uwp, state.seed, { climate: state.climate, naval: state.naval, scout: state.scout });
-    cacheEntry = { key, world, hexEq: {} };
+    cacheEntry = { key, world, hexEq: {}, ecology: buildEcology(world) };
   }
   return cacheEntry;
 }
@@ -232,6 +264,8 @@ function hoverText(world, info) {
   else parts.push(`Elevation: ${Math.round(cells.height[c] * 100)}%`);
   parts.push(`Mean temp: ${Math.round(cells.temp[c])} °C`);
   parts.push(`Latitude: ${Math.abs(Math.round(lat))}° ${lat >= 0 ? 'N' : 'S'}`);
+  const eco = current?.ecology;
+  if (eco && eco.life !== 'none') parts.push(`Encounters: ${terrainLabel(eco.terrain[c])}`);
   return parts.join('<br>');
 }
 
@@ -334,11 +368,11 @@ $('export-gif').addEventListener('click', async () => {
   try {
     const frames = await view.renderFrames({
       size: 480,
-      frames: 72,
+      frames: 60,
       onProgress: (p) => { btn.textContent = `Frames ${Math.round(p * 100)}%`; },
     });
     const bytes = await encodeGif(frames, 480, 480, {
-      delayCs: 6,
+      delayCs: 10,
       onProgress: (p) => { btn.textContent = `Encoding ${Math.round(p * 100)}%`; },
     });
     download(new Blob([bytes], { type: 'image/gif' }), `${fileBase()}.gif`);
@@ -348,6 +382,13 @@ $('export-gif').addEventListener('click', async () => {
     btn.textContent = 'GIF';
     btn.disabled = !solidView;
   }
+});
+
+$('export-eco').addEventListener('click', () => {
+  if (!current) return;
+  const s = current.state;
+  const md = ecologyMarkdown(current.ecology, `${s.name || 'Unnamed world'} (${current.world.uwp.code}), seed ${s.seed}`);
+  download(new Blob([md], { type: 'text/markdown' }), `${fileBase()}-encounters.md`);
 });
 
 $('share').addEventListener('click', async () => {

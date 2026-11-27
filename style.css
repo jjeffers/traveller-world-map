@@ -153,3 +153,23 @@ button.primary {
   .panel { position: static; }
   .banner { padding: 18px 16px 14px; }
 }
+
+.ecology { margin-top: 24px; }
+.ecology h2 { font-size: 18px; margin: 0 0 6px; }
+.ecology .eco-world { font-weight: 400; color: var(--muted); font-size: 14px; margin-left: 6px; }
+.eco-notes { margin: 0 0 12px; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.eco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 14px; }
+.eco-table { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+.eco-table header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; border-bottom: 3px solid var(--accent); padding-bottom: 4px; }
+.eco-table h3 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; }
+.eco-table h3 span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.eco-meta, .eco-cover { font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+.eco-cover { margin: 4px 0 6px; }
+.eco-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.eco-table th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 2px 6px 2px 0; white-space: nowrap; }
+.eco-table td { padding: 2px 6px 2px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.eco-table td:first-child { text-align: right; padding-right: 10px; color: var(--muted); }
+.eco-table .codes { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.eco-table tr.event td { color: var(--muted); font-style: italic; }
+.eco-table tr.cat-c td:nth-child(2) { color: var(--accent); }
+.eco-source { font-size: 11px; color: var(--muted); margin-top: 10px; }
