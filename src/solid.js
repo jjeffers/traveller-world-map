@@ -1,3 +1,4 @@
+import { kmPerHex, fmtKm, drawScaleBar, worldRadiusKm } from './scale.js';
 import { FACES, faceOf, barycentric, normalize } from './geodesic.js';
 import { paletteFor, displayFrequency, buildIcosaDisplay, forceLandUnderSites } from './render.js';
 
@@ -92,6 +93,8 @@ export function buildSolidModel(world, scale, style = 'hex') {
 
   return {
     nd, dg, info, pal, faces, rivers, symbols, rift, labels,
+    radiusKm: worldRadiusKm(world.uwp),
+    scaleNote: `1 hex ≈ ${fmtKm(kmPerHex(world.uwp, nd, 'icosa'))} · bar true at disc centre${world.uwp.size === 0 ? ' · nominal planetoid' : ''}`,
     hexScreenRadius: EDGE / nd / Math.sqrt(3),
     usedBiomes: Array.from(usedBiomes),
     usedSymbols: Array.from(usedSymbols),
@@ -288,6 +291,8 @@ export function createSolidView(container, model, opts = {}) {
       ctx.fillStyle = '#111';
       ctx.fillText(l.text, x, y - hexR * 1.1);
     }
+    const pad = Math.max(8, Math.min(W, Hh) * 0.03);
+    drawScaleBar(ctx, pad, Hh - pad - 20, S / model.radiusKm, Math.min(W * 0.3, S * 0.8), model.scaleNote);
   }
 
   function globeImage(D) {

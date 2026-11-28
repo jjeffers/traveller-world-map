@@ -1,3 +1,4 @@
+import { kmPerHex, fmtKm, scaleBarSvg, worldRadiusKm, ICOSA_EDGE_ARC } from './scale.js';
 import { buildGeodesic, FACES, NET_WIDTH, NET_HEIGHT, projectToNet, latLon, fromLatLon, normalize, cross, dot, faceOf } from './geodesic.js';
 
 const ICOSA_EDGE_ANGLE = Math.atan(2);
@@ -400,7 +401,14 @@ export function renderMap(world, opts = {}) {
     labels.push(`<text class="feature-label" x="${f2(x)}" y="${f2(y - hexR * 1.1)}">${f.label}</text>`);
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f2(-8)} ${f2(-8)} ${f2(width + 16)} ${f2(height + 16)}" class="world-map ${projection}">
+  const unit = width / 900;
+  const stripH = 44 * unit;
+  const R = worldRadiusKm(world.uwp);
+  const pxPerKm = projection === 'flat' ? width / (2 * Math.PI * R) : S / (R * ICOSA_EDGE_ARC);
+  const hexKm = fmtKm(kmPerHex(world.uwp, nd, projection));
+  const scaleNote = `1 hex ≈ ${hexKm}${projection === 'flat' ? ' at the equator' : ', true along face edges'}${world.uwp.size === 0 ? ' (nominal 400 km planetoid)' : ''}`;
+  const scaleBar = scaleBarSvg(8 * unit, height + 14 * unit, pxPerKm, width * 0.25, scaleNote, unit);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f2(-8)} ${f2(-8)} ${f2(width + 16)} ${f2(height + 16 + stripH)}" class="world-map ${projection}">
 <style>
 .hex{stroke:rgba(0,0,0,${natural ? '.16' : '.28'});stroke-width:${f2(Math.max(0.25, hexR * 0.06))}}
 .face{fill:none;stroke:#1d1d1d;stroke-width:1.4;stroke-linejoin:round}
@@ -425,6 +433,7 @@ export function renderMap(world, opts = {}) {
 ${parts.join('\n').replace('<g class="rivers-slot"></g>', `<g class="rivers">${riverSvg}</g><g class="rift">${riftDots.join('')}</g>`)}
 <g class="symbols">${symbols.join('')}</g>
 <g class="labels">${labels.join('')}</g>
+${scaleBar}
 </svg>`;
 
   return { svg, hover, usedBiomes: Array.from(usedBiomes), usedSymbols: Array.from(usedSymbols), palette: pal, displayFrequency: nd };
