@@ -87,7 +87,8 @@ button.primary {
   width: 100%; background: var(--accent); color: #fff; border-color: var(--accent);
   font-size: 15px; font-weight: 700; padding: 9px; margin: 4px 0 10px;
 }
-.actions button { flex: 1; }
+.actions { flex-wrap: wrap; }
+.actions button { flex: 1 1 auto; white-space: nowrap; }
 .error { color: var(--accent); font-size: 13px; min-height: 1em; margin: 8px 0 0; }
 
 #details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; font-size: 13px; }
